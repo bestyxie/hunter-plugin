@@ -118,7 +118,7 @@ export class EbbinghausAPI {
   }
 
   async saveWord(wordData: FlashcardDTO): Promise<WordResponse> {
-    const response = await fetchWithRetry(`${API_BASE}/words`, {
+    const response = await fetchWithRetry(`${API_BASE}/api/extension/cards`, {
       method: 'POST',
       headers: this.headers,
       body: JSON.stringify(wordData),
@@ -147,10 +147,10 @@ export class EbbinghausAPI {
   }
 
   async saveWords(words: FlashcardDTO[]): Promise<{ saved: boolean; count: number }> {
-    const response = await fetchWithRetry(`${API_BASE}/words/batch`, {
+    const response = await fetchWithRetry(`${API_BASE}/api/extension/cards`, {
       method: 'POST',
       headers: this.headers,
-      body: JSON.stringify({ words }),
+      body: JSON.stringify(words),
     });
 
     if (response.ok) {
@@ -175,13 +175,17 @@ export class EbbinghausAPI {
     throw new Error('Failed to save words');
   }
 
-  async listWords(limit = 50, offset = 0): Promise<WordsListResponse> {
+  async listWords(limit = 50, offset = 0, source?: string): Promise<WordsListResponse> {
     const params = new URLSearchParams({
       limit: limit.toString(),
       offset: offset.toString(),
     });
 
-    const response = await fetch(`${API_BASE}/words?${params}`, {
+    if (source) {
+      params.set('source', source);
+    }
+
+    const response = await fetch(`${API_BASE}/api/extension/cards?${params}`, {
       headers: this.headers,
     });
 
@@ -194,7 +198,7 @@ export class EbbinghausAPI {
 
   async validateApiKey(): Promise<boolean> {
     try {
-      await this.listWords(1, 0);
+      await this.listWords(1, 0, 'https://example.com');
       return true;
     } catch {
       return false;

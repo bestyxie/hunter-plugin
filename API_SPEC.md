@@ -1,8 +1,8 @@
 # API Specification (Mock Contract)
 
-**Version:** 1.1
+**Version:** 1.2
 **Date:** 2026-04-13
-**Status:** Aligned with real Ebbinghaus API
+**Status:** Updated to use /api/extension/* endpoints
 
 ---
 
@@ -26,7 +26,7 @@ interface FlashcardDTO {
 Authorization: Bearer <api_key>
 ```
 
-### POST /words
+### POST /api/extension/cards
 
 Create a new flashcard.
 
@@ -89,9 +89,9 @@ Create a new flashcard.
 }
 ```
 
-### GET /words
+### GET /api/extension/cards
 
-List saved vocabulary entries (for popup dashboard).
+List saved flashcards, optionally filtered by source URL.
 
 **Request Headers:**
 ```
@@ -99,7 +99,8 @@ Authorization: Bearer <api_key>
 ```
 
 **Query Parameters:**
-- `limit` (integer, optional): Number of words to return (default: 50)
+- `source` (string, optional): Filter cards by source URL
+- `limit` (integer, optional): Number of cards to return (default: 50)
 - `offset` (integer, optional): Pagination offset (default: 0)
 
 **Response (Success - 200 OK):**
@@ -250,14 +251,14 @@ interface DefinitionCache {
 
 ## Implementation Notes
 
-1. **API Key Validation:** Send a test request to GET /words?limit=1. If 401, API key is invalid.
+1. **API Key Validation:** Send a test request to GET /api/extension/cards?source=https://example.com&limit=1. If 401, API key is invalid.
 2. **Data Mapping:** Local `QueuedWord` maps to API `FlashcardDTO`:
    - `word` → `front`
    - `definition` → `back`
    - `context.sentence` → `note`
    - `context.source_url` → `source`
    - `pronunciation` is stored locally but not sent to API
-3. **Batch Sync:** When syncing queue, use POST /words/batch with `FlashcardDTO[]`.
+3. **Batch Sync:** When syncing queue, use POST /api/extension/cards with `FlashcardDTO[]` array.
 4. **Retry Logic:** On 5xx error, increment retry count. After 3 retries, mark as failed (show in popup).
 5. **Rate Limit Handling:** On 429, parse `retry_after` and schedule sync alarm for that many seconds in the future.
 

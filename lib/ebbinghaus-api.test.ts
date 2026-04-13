@@ -131,6 +131,10 @@ describe('EbbinghausAPI', () => {
 
     await api.saveWord(card);
 
+    // Verify POST /api/extension/cards endpoint
+    const url = (global.fetch as any).mock.calls[0][0];
+    expect(url).toContain('/api/extension/cards');
+
     const body = JSON.parse((global.fetch as any).mock.calls[0][1].body);
     expect(body).toEqual({
       front: 'ephemeral',
@@ -138,6 +142,25 @@ describe('EbbinghausAPI', () => {
       note: 'The beauty of the ephemeral is that it\'s temporary.',
       source: 'https://example.com/article',
     });
+  });
+
+  it('should call new endpoint with source query param', async () => {
+    (global.fetch as any).mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        words: [],
+        total: 0,
+        limit: 50,
+        offset: 0,
+      }),
+    });
+
+    await api.listWords(50, 0, 'https://example.com');
+
+    // Verify GET /api/extension/cards?source=... endpoint
+    const url = (global.fetch as any).mock.calls[0][0];
+    expect(url).toContain('/api/extension/cards');
+    expect(url).toContain('source=');
   });
 
   it('should handle 401 unauthorized error', async () => {
