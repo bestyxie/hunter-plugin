@@ -8,7 +8,7 @@
 
 ## Ebbinghaus API
 
-**Base URL:** `https://api.ebbinghaus.example.com/v1` (placeholder)
+**Base URL:** `http://localhost:3001`
 
 **TypeScript Interface:**
 ```typescript

@@ -73,7 +73,7 @@ export interface ApiError {
   retry_after?: number;
 }
 
-const API_BASE = 'https://api.ebbinghaus.example.com/v1'; // placeholder
+const API_BASE = 'http://localhost:3001';
 
 import type { QueuedWord } from '@/lib/storage';
 
