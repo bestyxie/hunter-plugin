@@ -66,8 +66,16 @@ function CaptureTooltip({ word, sentence, sourceUrl, position, onClose }: Toolti
         if (mounted) {
           setHasApiKey(!!settings.apiKey);
         }
-      } catch {
-        if (mounted) {
+      } catch (error) {
+        // Handle extension context invalidated (e.g., after extension reload)
+        if (error instanceof Error && error.message.includes('Extension context invalidated')) {
+          console.warn('Extension context invalidated, reloading page...');
+          if (mounted) {
+            setHasApiKey(false);
+          }
+          // Optionally reload the page to get fresh extension context
+          // window.location.reload();
+        } else if (mounted) {
           setHasApiKey(false);
         }
       }
@@ -380,6 +388,16 @@ function WordCapture() {
 }
 
 export default WordCapture;
+
+// Global handler for extension context invalidation
+if (typeof window !== 'undefined') {
+  window.addEventListener('unhandledrejection', (event) => {
+    if (event.reason instanceof Error && event.reason.message.includes('Extension context invalidated')) {
+      console.warn('Extension context invalidated - extension was reloaded');
+      event.preventDefault(); // Prevent error from showing in console
+    }
+  });
+}
 
 export const config: PlasmoCSConfig = {
   matches: ['<all_urls>'],
