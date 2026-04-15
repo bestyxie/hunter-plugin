@@ -1,5 +1,44 @@
 /* Hunter Plugin Content Script Tooltip Styles */
 
+.hunter-translate-button {
+  position: absolute;
+  z-index: 2147483647;
+  width: 32px;
+  height: 32px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #3b82f6;
+  transition: all 0.15s ease;
+  animation: hunter-scale-in 0.15s ease-out;
+}
+
+.hunter-translate-button:hover {
+  background: #f3f4f6;
+  border-color: #3b82f6;
+  transform: scale(1.05);
+}
+
+.hunter-translate-button:active {
+  transform: scale(0.95);
+}
+
+@keyframes hunter-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .hunter-tooltip {
   position: absolute;
   z-index: 2147483647;
@@ -60,9 +99,22 @@
   font-family: 'Lucida Sans Unicode', 'Arial Unicode MS', sans-serif;
 }
 
+.hunter-chinese-translation {
+  font-size: 15px;
+  color: #1a1a1a;
+  margin-bottom: 12px;
+  font-weight: 500;
+  padding: 8px 12px;
+  background: #f0f9ff;
+  border-left: 3px solid #3b82f6;
+  border-radius: 4px;
+}
+
 .hunter-definition {
   margin-bottom: 16px;
   color: #374151;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .hunter-save-button {
@@ -137,6 +189,7 @@
 }
 
 .hunter-tooltip-error {
+  position: absolute;
   border-left: 4px solid #ef4444;
 }
 

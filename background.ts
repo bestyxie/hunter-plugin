@@ -213,15 +213,38 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 })
 
-async function handleAddToQueue(wordData: Omit<QueuedWord, 'timestamp'>): Promise<{ success: boolean; queued: boolean }> {
+async function handleAddToQueue(wordData: Omit<QueuedWord, 'timestamp'>): Promise<{ success: boolean; queued: boolean; error?: string }> {
+  const settings = await hunterStorage.getSettings()
+
+  if (!settings.apiKey) {
+    return { success: false, queued: false, error: 'No API key configured' }
+  }
+
+  // Try direct save to API first
+  try {
+    const api = new EbbinghausAPI(settings.apiKey)
+    const flashcard = toFlashcardDTO({
+      ...wordData,
+      timestamp: Date.now(),
+    })
+    await api.saveWord(flashcard)
+
+    // Update save count
+    await hunterStorage.setSettings({
+      totalSaves: (settings.totalSaves || 0) + 1,
+    })
+
+    console.log('Queue: Direct save succeeded for', wordData.word)
+    return { success: true, queued: false }
+  } catch (error) {
+    console.error('Queue: Direct save failed, adding to queue:', error)
+  }
+
+  // Fallback to queue for later retry
   await hunterStorage.addToQueue({
     ...wordData,
     timestamp: Date.now(),
     retryCount: 0,
-  })
-
-  syncQueue().catch(err => {
-    console.error('Queue: Sync error after add:', err)
   })
 
   return { success: true, queued: true }

@@ -6,7 +6,7 @@ describe('DictionaryAPI', () => {
   let api: DictionaryAPI;
 
   beforeEach(() => {
-    api = new DictionaryAPI();
+    api = new DictionaryAPI('test-api-key');
     global.fetch = vi.fn();
   });
 

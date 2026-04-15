@@ -1,14 +1,12 @@
 // Dictionary API client
-// Implements GET /entries/{word} endpoint per API_SPEC.md
+// Uses local API endpoint: GET /api/dictionary?word={word}
 
 export interface DictionaryResponse {
   word: string;
-  phonetic: string;
-  phonetics: Array<{
-    text: string;
-    audio?: string;
-  }>;
-  meanings: Array<{
+  basicTranslation: string | null;  // 中文翻译
+  phonetic: string;                 // 音标
+  audio: string;                    // 音频
+  englishDefinitions: Array<{
     partOfSpeech: string;
     definitions: Array<{
       definition: string;
@@ -18,26 +16,38 @@ export interface DictionaryResponse {
   }>;
 }
 
-const API_BASE = 'https://api.dictionaryapi.dev/api/v2';
+const API_BASE = 'http://localhost:3001/api';
 
 export class DictionaryAPI {
-  async getDefinition(word: string): Promise<DictionaryResponse[]> {
-    const response = await fetch(`${API_BASE}/entries/${encodeURIComponent(word)}`);
+  private apiKey: string;
+
+  constructor(apiKey: string) {
+    this.apiKey = apiKey;
+  }
+
+  async getDefinition(word: string): Promise<DictionaryResponse | null> {
+    const url = `${API_BASE}/dictionary?word=${encodeURIComponent(word)}`;
+    console.log('[DictionaryAPI] Fetching URL:', url);
+    const response = await fetch(url, {
+      headers: {
+        'Authorization': `Bearer ${this.apiKey}`,
+      },
+    });
+    console.log('[DictionaryAPI] Response status:', response.status, 'ok:', response.ok);
 
     if (response.status === 404) {
       // Word not found
-      return [];
+      console.log('[DictionaryAPI] Word not found (404)');
+      return null;
     }
 
     if (!response.ok) {
+      console.error('[DictionaryAPI] Failed to fetch definition, status:', response.status);
       throw new Error('Failed to fetch definition');
     }
 
-    const data: DictionaryResponse[] = await response.json();
-
-    if (data.length === 0) {
-      return [];
-    }
+    const data: DictionaryResponse = await response.json();
+    console.log('[DictionaryAPI] Got data:', data);
 
     return data;
   }
@@ -47,24 +57,38 @@ export class DictionaryAPI {
     word: string;
     phonetic: string;
     definition: string;
+    chineseTranslation?: string;
+    audio?: string;
   } | null> {
     try {
-      const results = await this.getDefinition(word);
+      console.log('[DictionaryAPI] Getting definition for:', word);
+      const data = await this.getDefinition(word);
 
-      if (results.length === 0) {
+      if (!data) {
+        console.log('[DictionaryAPI] No result found');
         return null;
       }
 
-      const first = results[0];
-      const firstMeaning = first.meanings[0];
-      const firstDefinition = firstMeaning.definitions[0];
+      // Get first English definition
+      let firstDefinition = '';
+      if (data.englishDefinitions && data.englishDefinitions.length > 0) {
+        const firstMeaning = data.englishDefinitions[0];
+        if (firstMeaning.definitions && firstMeaning.definitions.length > 0) {
+          firstDefinition = firstMeaning.definitions[0].definition;
+        }
+      }
 
-      return {
-        word: first.word,
-        phonetic: first.phonetic,
-        definition: firstDefinition.definition,
+      const result = {
+        word: data.word,
+        phonetic: data.phonetic || '',
+        definition: firstDefinition,
+        chineseTranslation: data.basicTranslation || undefined,
+        audio: data.audio || undefined,
       };
-    } catch {
+      console.log('[DictionaryAPI] Simplified result:', result);
+      return result;
+    } catch (error) {
+      console.error('[DictionaryAPI] Error getting definition:', error);
       return null;
     }
   }

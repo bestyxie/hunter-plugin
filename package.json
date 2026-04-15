@@ -42,6 +42,7 @@
   "manifest": {
     "host_permissions": [
       "https://api.dictionaryapi.dev/*",
+      "http://localhost:3001/*",
       "http://localhost/*"
     ],
     "permissions": [

@@ -69,7 +69,7 @@ export default function Popup() {
       lastSyncTime: metrics.lastSyncTime,
       syncStatus: isRateLimited ? 'rate_limited' :
                 !hasApiKey ? 'no_auth' :
-                queueSize > 0 ? 'pending' :
+                queue.length > 0 ? 'pending' :
                 metrics.lastSyncStatus === 'error' ? 'error' : 'synced',
       hasApiKey,
     }
