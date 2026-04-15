@@ -22,20 +22,11 @@
       "@/*": [
         "./*"
       ],
-      "@/components/*": [
-        "./components/*"
-      ],
       "@/lib/*": [
         "./lib/*"
       ],
-      "@/background/*": [
-        "./background/*"
-      ],
       "@/content-scripts/*": [
         "./content-scripts/*"
-      ],
-      "@/options/*": [
-        "./options/*"
       ]
     }
   },

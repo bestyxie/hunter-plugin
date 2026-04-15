@@ -6,9 +6,6 @@ dist/
 build/
 .plasmo/
 
-# Duplicate background files (use background.ts)
-background/
-
 # Test coverage
 coverage/
 
