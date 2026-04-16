@@ -1,5 +1,5 @@
 // Dictionary API client
-// Uses local API endpoint: GET /api/dictionary?word={word}
+// Uses local API endpoint: GET /api/extension/dictionary?word={word}
 
 export interface DictionaryResponse {
   word: string;
@@ -16,7 +16,7 @@ export interface DictionaryResponse {
   }>;
 }
 
-const API_BASE = 'http://localhost:3001/api';
+const API_BASE = 'http://localhost:3001/api/extension';
 
 export class DictionaryAPI {
   private apiKey: string;
