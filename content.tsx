@@ -1,10 +1,7 @@
 // Content script - captures word selections and shows definition tooltip
-import React, { useState, useEffect, useRef } from 'react'
 import type { PlasmoCSConfig, PlasmoGetStyle } from 'plasmo'
 
-import { DictionaryAPI } from '@/lib/dictionary-api'
-import { hunterStorage } from '@/lib/storage'
-import type { QueuedWord, Settings } from '@/lib/storage'
+import HunterContent from '@/components/HunterContent'
 
 export const config: PlasmoCSConfig = {
   matches: ['<all_urls>'],
@@ -83,10 +80,11 @@ const cssText = `
   padding-right: 32px;
 }
 .hunter-pronunciation {
-  font-size: 13px;
-  color: #6b7280;
+  font-size: 14px;
+  color: #3b82f6;
   margin-bottom: 12px;
   font-family: 'Lucida Sans Unicode', 'Arial Unicode MS', sans-serif;
+  letter-spacing: 0.5px;
 }
 .hunter-chinese-translation {
   font-size: 15px;
@@ -189,43 +187,244 @@ const cssText = `
   content: '\\2713';
   margin-right: 4px;
 }
+.hunter-drawer-fab {
+  position: fixed;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2147483646;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: none;
+  background: #3b82f6;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 12px rgba(59, 130, 246, 0.4);
+  transition: all 0.2s ease;
+}
+.hunter-drawer-fab:hover {
+  background: #2563eb;
+  transform: translateY(-50%) scale(1.08);
+  box-shadow: 0 4px 20px rgba(59, 130, 246, 0.5);
+}
+.hunter-drawer-fab:active {
+  transform: translateY(-50%) scale(0.95);
+}
+.hunter-drawer-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: #ef4444;
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  line-height: 1;
+}
+.hunter-drawer-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2147483645;
+  background: rgba(0, 0, 0, 0.3);
+  animation: hunter-drawer-fade-in 0.2s ease;
+}
+@keyframes hunter-drawer-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.hunter-drawer-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 360px;
+  max-width: 90vw;
+  z-index: 2147483646;
+  background: #ffffff;
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.12);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  transform: translateX(100%);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+}
+.hunter-drawer-panel.hunter-drawer-open {
+  transform: translateX(0);
+}
+.hunter-drawer-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #f0f0f0;
+  flex-shrink: 0;
+}
+.hunter-drawer-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+.hunter-drawer-count {
+  font-size: 12px;
+  font-weight: 500;
+  color: #6b7280;
+  background: #f3f4f6;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.hunter-drawer-close {
+  margin-left: auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9ca3af;
+  transition: all 0.15s ease;
+}
+.hunter-drawer-close:hover {
+  background: #f3f4f6;
+  color: #1a1a1a;
+}
+.hunter-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+}
+.hunter-drawer-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px 0;
+  color: #9ca3af;
+  font-size: 14px;
+}
+.hunter-drawer-spinner {
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid #e5e7eb;
+  border-top-color: #3b82f6;
+  border-radius: 50%;
+  animation: hunter-drawer-spin 0.8s linear infinite;
+}
+@keyframes hunter-drawer-spin {
+  to { transform: rotate(360deg); }
+}
+.hunter-drawer-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px 20px;
+  text-align: center;
+  color: #9ca3af;
+  font-size: 14px;
+}
+.hunter-drawer-hint {
+  font-size: 12px;
+  color: #d1d5db;
+  margin: 0;
+}
+.hunter-drawer-error-text {
+  color: #ef4444;
+  font-size: 13px;
+}
+.hunter-drawer-retry {
+  padding: 8px 20px;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.hunter-drawer-retry:hover {
+  background: #2563eb;
+}
+.hunter-drawer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hunter-drawer-card {
+  padding: 12px 14px;
+  background: #fafafa;
+  border-radius: 8px;
+  border: 1px solid #f0f0f0;
+  transition: border-color 0.15s;
+}
+.hunter-drawer-card:hover {
+  border-color: #e0e0e0;
+}
+.hunter-drawer-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.hunter-drawer-card-word {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+.hunter-drawer-pending-badge {
+  font-size: 10px;
+  font-weight: 500;
+  color: #d97706;
+  background: #fef3c7;
+  padding: 1px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.hunter-drawer-card-pron {
+  font-size: 12px;
+  color: #9ca3af;
+  margin-bottom: 6px;
+}
+.hunter-drawer-card-def {
+  font-size: 13px;
+  color: #374151;
+  line-height: 1.5;
+}
+.hunter-drawer-card-sentence {
+  font-size: 12px;
+  color: #9ca3af;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #e5e7eb;
+  font-style: italic;
+  line-height: 1.4;
+}
 `
 
 export const getStyle: PlasmoGetStyle = () => {
   const style = document.createElement('style')
   style.textContent = cssText
   return style
-}
-
-interface TranslateButtonProps {
-  buttonPosition: { top: number; left: number }
-  onClick: () => void
-}
-
-function TranslateButton({ buttonPosition, onClick }: TranslateButtonProps) {
-  const handleClick = (e: React.MouseEvent) => {
-    console.log('[Hunter] TranslateButton clicked!')
-    e.stopPropagation()
-    onClick()
-  }
-
-  return (
-    <button
-      className="hunter-translate-button"
-      style={{ position: 'absolute', top: `${buttonPosition.top}px`, left: `${buttonPosition.left}px` }}
-      onClick={handleClick}
-      title="Translate"
-    >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M5 8l6 6"></path>
-        <path d="M4 14h6"></path>
-        <path d="M2 5h12"></path>
-        <path d="M7 2h1"></path>
-        <path d="M22 22l-5-10-5 10"></path>
-        <path d="M14 18h6"></path>
-      </svg>
-    </button>
-  )
 }
 
 // Global handler for extension context invalidation
@@ -238,437 +437,4 @@ if (typeof window !== 'undefined') {
   })
 }
 
-interface TooltipProps {
-  word: string
-  sentence: string
-  sourceUrl: string
-  position: { top: number; left: number }
-  onClose: () => void
-}
-
-function CaptureTooltip({ word, sentence, sourceUrl, position, onClose }: TooltipProps) {
-  const [definition, setDefinition] = useState<{
-    word: string
-    pronunciation: string
-    definition: string
-    chineseTranslation?: string
-    audio?: string
-  } | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const [hasApiKey, setHasApiKey] = useState<boolean | null>(null)
-
-  useEffect(() => {
-    let mounted = true
-
-    async function fetchDefinition() {
-      console.log('[Hunter] fetchDefinition called for word:', word)
-      setLoading(true)
-      setError(null)
-
-      const settings = await hunterStorage.getSettings()
-      const api = new DictionaryAPI(settings.apiKey)
-      console.log('[Hunter] Calling DictionaryAPI.getSimplifiedDefinition...')
-      const result = await api.getSimplifiedDefinition(word)
-      console.log('[Hunter] DictionaryAPI result:', result)
-
-      if (mounted) {
-        if (result) {
-          setDefinition(result)
-        } else {
-          setError('Definition unavailable')
-        }
-        setLoading(false)
-      }
-    }
-
-    fetchDefinition()
-
-    return () => {
-      mounted = false
-    }
-  }, [word])
-
-  useEffect(() => {
-    let mounted = true
-
-    async function checkApiKey() {
-      try {
-        const settings: Settings = await hunterStorage.getSettings()
-        if (mounted) {
-          setHasApiKey(!!settings.apiKey)
-        }
-      } catch (error) {
-        // Handle extension context invalidated (e.g., after extension reload)
-        if (error instanceof Error && error.message.includes('Extension context invalidated')) {
-          console.warn('Extension context invalidated, reloading page...')
-          if (mounted) {
-            setHasApiKey(false)
-          }
-          // Optionally reload the page to get fresh extension context
-          // window.location.reload()
-        } else if (mounted) {
-          setHasApiKey(false)
-        }
-      }
-    }
-
-    checkApiKey()
-  }, [])
-
-  const handleSave = async () => {
-    if (!definition || saving || saved || !hasApiKey) return
-
-    setSaving(true)
-
-    const wordData: Omit<QueuedWord, 'timestamp'> = {
-      word: definition.word,
-      pronunciation: definition.pronunciation,
-      definition: definition.definition,
-      context: {
-        sentence,
-        source_url: sourceUrl,
-      },
-      retryCount: 0,
-    }
-
-    chrome.runtime.sendMessage({
-      action: 'addToQueue',
-      word: wordData,
-    }, (response) => {
-      if (chrome.runtime.lastError) {
-        console.error('Failed to send message to background script:', chrome.runtime.lastError)
-        setError('Failed to save word. Please try again.')
-        setSaving(false)
-        return
-      }
-
-      if (response?.success) {
-        setSaved(true)
-        setTimeout(() => onClose(), 1500)
-      } else {
-        setError('Failed to save word')
-      }
-      setSaving(false)
-    })
-  }
-
-  const handleRetry = () => {
-    setSaved(false)
-    setSaving(false)
-  }
-
-  if (loading) {
-    return (
-      <div
-        className="hunter-tooltip hunter-tooltip-loading"
-        style={{ position: 'absolute', top: `${position.top}px`, left: `${position.left}px` }}
-      >
-        <div className="hunter-word">{word}</div>
-        <div className="hunter-loading-skeleton">
-          <div className="skeleton-line"></div>
-          <div className="skeleton-line short"></div>
-        </div>
-        <button className="hunter-save-button" disabled>
-          Save
-        </button>
-        {!hasApiKey && (
-          <div className="hunter-api-key-warning">
-            API key required
-          </div>
-        )}
-        <button className="hunter-close-button" onClick={onClose}>
-          ✕
-        </button>
-      </div>
-    )
-  }
-
-  if (error) {
-    return (
-      <div
-        className="hunter-tooltip hunter-tooltip-error"
-        style={{ position: 'absolute', top: `${position.top}px`, left: `${position.left}px` }}
-      >
-        <div className="hunter-word">{word}</div>
-        <div className="hunter-error-message">{error}</div>
-        <button className="hunter-retry-button" onClick={handleRetry}>
-          Try Again
-        </button>
-        <button className="hunter-close-button" onClick={onClose}>
-          ✕
-        </button>
-      </div>
-    )
-  }
-
-  return (
-    <div
-      className="hunter-tooltip"
-      style={{ position: 'absolute', top: `${position.top}px`, left: `${position.left}px` }}
-    >
-      <button className="hunter-close-button" onClick={onClose}>
-        ✕
-      </button>
-
-      <div className="hunter-word">{definition.word}</div>
-
-      {definition.pronunciation && (
-        <div className="hunter-pronunciation">{definition.pronunciation}</div>
-      )}
-
-      {definition.chineseTranslation && (
-        <div className="hunter-chinese-translation">{definition.chineseTranslation}</div>
-      )}
-
-      <div className="hunter-definition">{definition.definition}</div>
-
-      <button
-        className={`hunter-save-button ${saved ? 'saved' : ''}`}
-        onClick={saved ? undefined : handleSave}
-        disabled={saving || saved || !hasApiKey}
-      >
-        {saving ? 'Saving...' : saved ? '✓ Saved' : 'Save'}
-      </button>
-      {!hasApiKey && hasApiKey !== null && (
-        <div className="hunter-api-key-hint">
-          API key required to save
-        </div>
-      )}
-    </div>
-  )
-}
-
-function extractSentenceContext(fullText: string, selectedText: string): string {
-  const selectedIndex = fullText.indexOf(selectedText)
-  if (selectedIndex === -1) return fullText
-
-  const beforeSelection = fullText.substring(0, selectedIndex)
-  const afterSelection = fullText.substring(selectedIndex + selectedText.length)
-
-  const sentenceStartRegex = /[.!?。！？]\s*([^.!?。！？]*)$/
-  let sentenceStart = 0
-  const startMatch = beforeSelection.split(sentenceStartRegex).pop()
-  if (startMatch !== undefined) {
-    sentenceStart = selectedIndex - startMatch.length - 2
-  }
-
-  const sentenceEndRegex = /\s*[.!?。！？]/
-  const endMatch = afterSelection.match(sentenceEndRegex)
-  let sentenceEnd = afterSelection.length
-  if (endMatch) {
-    sentenceEnd = endMatch.index ? endMatch.index + endMatch[0].length : 0
-  }
-
-  return fullText.substring(sentenceStart, selectedIndex + selectedText.length + sentenceEnd).trim()
-}
-
-function calculateTooltipPosition(rect: DOMRect): { top: number; left: number } {
-  const TOOLTIP_WIDTH = 300
-  const TOOLTIP_HEIGHT = 150
-  const MARGIN = 10
-
-  let top = rect.bottom + MARGIN
-  let left = rect.left
-
-  if (top + TOOLTIP_HEIGHT > window.innerHeight) {
-    top = rect.top - TOOLTIP_HEIGHT - MARGIN
-    if (top < MARGIN) {
-      top = MARGIN
-    }
-  }
-
-  if (left + TOOLTIP_WIDTH > window.innerWidth) {
-    left = window.innerWidth - TOOLTIP_WIDTH - MARGIN
-  }
-
-  if (left < MARGIN) {
-    left = MARGIN
-  }
-
-  // Convert viewport coordinates to document coordinates by adding scroll offset
-  return {
-    top: top + window.scrollY,
-    left: left + window.scrollX
-  }
-}
-
-function WordCapture() {
-  const [showTranslateButton, setShowTranslateButton] = useState(false)
-  const [showTooltip, setShowTooltip] = useState(false)
-  const [translateButtonData, setTranslateButtonData] = useState<{
-    word: string
-    sentence: string
-    sourceUrl: string
-    buttonPosition: { top: number; left: number }
-    tooltipPosition: { top: number; left: number }
-  } | null>(null)
-  const [tooltipData, setTooltipData] = useState<{
-    word: string
-    sentence: string
-    sourceUrl: string
-    position: { top: number; left: number }
-  } | null>(null)
-  const tooltipRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const handleSelection = () => {
-      const selection = window.getSelection()
-      const selectedText = selection?.toString().trim()
-
-      if (!selectedText || selectedText.length < 2) {
-        if (showTranslateButton) {
-          setShowTranslateButton(false)
-        }
-        if (showTooltip) {
-          setShowTooltip(false)
-        }
-        return
-      }
-
-      if (selectedText.length > 50) {
-        return
-      }
-
-      const activeElement = document.activeElement
-      if (activeElement && (
-        activeElement.tagName === 'INPUT' ||
-        activeElement.tagName === 'TEXTAREA' ||
-        activeElement.getAttribute('contenteditable') === 'true'
-      )) {
-        return
-      }
-
-      const range = selection.getRangeAt(0)
-      if (!range) return
-
-      const rect = range.getBoundingClientRect()
-
-      // Position the translate button at bottom-right of selection
-      // Add scroll offsets to convert viewport coords to document coords
-      const buttonPosition = {
-        top: rect.bottom + window.scrollY + 8,
-        left: rect.right + window.scrollX - 32,
-      }
-
-      // Calculate tooltip position for later use
-      const tooltipPosition = calculateTooltipPosition(rect)
-
-      let fullText = ''
-      let node = range.startContainer
-      while (node && node.nodeType !== Node.ELEMENT_NODE) {
-        node = node.parentNode
-      }
-      if (node && node.parentElement) {
-        fullText = node.parentElement.textContent || ''
-      } else {
-        fullText = document.body.textContent || ''
-      }
-
-      const sentence = extractSentenceContext(fullText, selectedText)
-
-      setTranslateButtonData({
-        word: selectedText,
-        sentence,
-        sourceUrl: window.location.href,
-        buttonPosition,
-        tooltipPosition,
-      })
-      setShowTranslateButton(true)
-      setShowTooltip(false)
-      console.log('[Hunter] Translate button data set:', {
-        word: selectedText,
-        buttonPosition,
-        tooltipPosition
-      })
-    }
-
-    let selectionTimeout: NodeJS.Timeout
-    const debouncedSelection = () => {
-      clearTimeout(selectionTimeout)
-      selectionTimeout = setTimeout(handleSelection, 300)
-    }
-
-    document.addEventListener('mouseup', debouncedSelection)
-    document.addEventListener('selectionchange', debouncedSelection)
-
-    document.addEventListener('keyup', (e) => {
-      if (e.shiftKey) {
-        debouncedSelection()
-      }
-    })
-
-    return () => {
-      document.removeEventListener('mouseup', debouncedSelection)
-      document.removeEventListener('selectionchange', debouncedSelection)
-      clearTimeout(selectionTimeout)
-    }
-  }, [showTranslateButton, showTooltip])
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      // Use composedPath to properly detect clicks inside shadow DOM
-      const path = e.composedPath()
-      if (tooltipRef.current && !path.includes(tooltipRef.current)) {
-        setShowTooltip(false)
-      }
-      // Close translate button if clicking outside
-      if (showTranslateButton) {
-        const isInsideButton = path.some(
-          (el) => el instanceof HTMLElement && el.classList.contains('hunter-translate-button')
-        )
-        if (!isInsideButton) {
-          setShowTranslateButton(false)
-        }
-      }
-    }
-
-    if (showTooltip || showTranslateButton) {
-      document.addEventListener('click', handleClickOutside)
-      return () => document.removeEventListener('click', handleClickOutside)
-    }
-  }, [showTooltip, showTranslateButton])
-
-  const handleTranslateButtonClick = () => {
-    console.log('[Hunter] Translate button clicked!', { translateButtonData })
-    if (!translateButtonData) {
-      console.error('[Hunter] No translate button data available')
-      return
-    }
-
-    setTooltipData({
-      word: translateButtonData.word,
-      sentence: translateButtonData.sentence,
-      sourceUrl: translateButtonData.sourceUrl,
-      position: translateButtonData.tooltipPosition,
-    })
-    setShowTranslateButton(false)
-    setShowTooltip(true)
-    console.log('[Hunter] Tooltip should now be visible')
-  }
-
-  if (!showTranslateButton && !showTooltip) {
-    return null
-  }
-
-  return (
-    <div ref={tooltipRef}>
-      {showTranslateButton && translateButtonData && (
-        <TranslateButton
-          buttonPosition={translateButtonData.buttonPosition}
-          onClick={handleTranslateButtonClick}
-        />
-      )}
-      {showTooltip && tooltipData && (
-        <CaptureTooltip
-          {...tooltipData}
-          onClose={() => setShowTooltip(false)}
-        />
-      )}
-    </div>
-  )
-}
-
-export default WordCapture
+export default HunterContent
