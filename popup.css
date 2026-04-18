@@ -209,3 +209,61 @@
 .action-button.secondary:hover {
   background: #e5e7eb;
 }
+
+.site-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  margin-top: 16px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.site-toggle-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.site-toggle-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1a1a1a;
+}
+
+.site-toggle-domain {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.site-toggle-switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  background: #d1d5db;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+
+.site-toggle-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background: white;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+
+.site-toggle-switch.active {
+  background: #3b82f6;
+}
+
+.site-toggle-switch.active::after {
+  transform: translateX(20px);
+}

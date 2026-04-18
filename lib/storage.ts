@@ -27,6 +27,7 @@ export interface Settings {
   apiKey: string;
   firstRun: boolean;
   totalSaves: number;
+  blacklistedDomains: string[];
 }
 
 export interface SyncState {
@@ -93,16 +94,40 @@ export class HunterStorage {
 
   // Settings operations
   async getSettings(): Promise<Settings> {
-    return await this.storage.get<Settings>(STORAGE_KEYS.SETTINGS) ?? {
+    const defaults: Settings = {
       apiKey: '',
       firstRun: true,
       totalSaves: 0,
+      blacklistedDomains: [],
     };
+    const stored = await this.storage.get<Settings>(STORAGE_KEYS.SETTINGS);
+    if (!stored) return defaults;
+    return { ...defaults, ...stored };
   }
 
   async setSettings(settings: Partial<Settings>): Promise<void> {
     const current = await this.getSettings();
     await this.storage.set(STORAGE_KEYS.SETTINGS, { ...current, ...settings });
+  }
+
+  // Blacklist operations
+  async isBlacklisted(domain: string): Promise<boolean> {
+    const { blacklistedDomains } = await this.getSettings();
+    return blacklistedDomains.map(d => d.toLowerCase()).includes(domain.toLowerCase());
+  }
+
+  async addToBlacklist(domain: string): Promise<void> {
+    const already = await this.isBlacklisted(domain);
+    if (already) return;
+    const { blacklistedDomains } = await this.getSettings();
+    await this.setSettings({ blacklistedDomains: [...blacklistedDomains, domain.toLowerCase()] });
+  }
+
+  async removeFromBlacklist(domain: string): Promise<void> {
+    const { blacklistedDomains } = await this.getSettings();
+    await this.setSettings({
+      blacklistedDomains: blacklistedDomains.filter(d => d.toLowerCase() !== domain.toLowerCase()),
+    });
   }
 
   // Cache operations

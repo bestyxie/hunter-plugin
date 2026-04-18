@@ -16,6 +16,8 @@ export default function Popup() {
   })
 
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [currentDomain, setCurrentDomain] = useState('')
+  const [siteBlacklisted, setSiteBlacklisted] = useState(false)
 
   useEffect(() => {
     let mounted = true
@@ -28,6 +30,7 @@ export default function Popup() {
     }
 
     loadState()
+    loadDomainState()
 
     const handleMessage = (message: any) => {
       if (message.action === 'syncStateChanged' && mounted) {
@@ -41,6 +44,20 @@ export default function Popup() {
       mounted = false
     }
   }, [])
+
+  async function loadDomainState() {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+    if (!tab?.url) return
+    try {
+      const domain = new URL(tab.url).hostname
+      setCurrentDomain(domain)
+      const hunterStorage = new HunterStorage()
+      const blacklisted = await hunterStorage.isBlacklisted(domain)
+      setSiteBlacklisted(blacklisted)
+    } catch {
+      // ignore non-http tabs (chrome://, etc.)
+    }
+  }
 
   async function getSyncStateInternal(): Promise<SyncState> {
     const hunterStorage = new HunterStorage()
@@ -107,6 +124,17 @@ export default function Popup() {
     chrome.tabs.create({ url: 'https://ebbinghaus.example.com/review' })
   }
 
+  async function toggleBlacklist() {
+    if (!currentDomain) return
+    const hunterStorage = new HunterStorage()
+    if (siteBlacklisted) {
+      await hunterStorage.removeFromBlacklist(currentDomain)
+    } else {
+      await hunterStorage.addToBlacklist(currentDomain)
+    }
+    setSiteBlacklisted(!siteBlacklisted)
+  }
+
   if (syncState.syncStatus === 'loading') {
     return (
       <div className="popup-container">
@@ -118,6 +146,19 @@ export default function Popup() {
             <div className="skeleton-line" />
             <div className="skeleton-line short" />
           </div>
+          {currentDomain && (
+            <div className="site-toggle-row">
+              <div className="site-toggle-label">
+                <span className="site-toggle-title">不翻译该网站</span>
+                <span className="site-toggle-domain">{currentDomain}</span>
+              </div>
+              <button
+                className={`site-toggle-switch ${siteBlacklisted ? 'active' : ''}`}
+                onClick={toggleBlacklist}
+                aria-label={siteBlacklisted ? '恢复翻译' : '不翻译该网站'}
+              />
+            </div>
+          )}
         </main>
       </div>
     )
@@ -145,6 +186,19 @@ export default function Popup() {
               Need an API key?
             </button>
           </div>
+          {currentDomain && (
+            <div className="site-toggle-row">
+              <div className="site-toggle-label">
+                <span className="site-toggle-title">不翻译该网站</span>
+                <span className="site-toggle-domain">{currentDomain}</span>
+              </div>
+              <button
+                className={`site-toggle-switch ${siteBlacklisted ? 'active' : ''}`}
+                onClick={toggleBlacklist}
+                aria-label={siteBlacklisted ? '恢复翻译' : '不翻译该网站'}
+              />
+            </div>
+          )}
         </main>
       </div>
     )
@@ -167,6 +221,19 @@ export default function Popup() {
               Add API Key
             </button>
           </div>
+          {currentDomain && (
+            <div className="site-toggle-row">
+              <div className="site-toggle-label">
+                <span className="site-toggle-title">不翻译该网站</span>
+                <span className="site-toggle-domain">{currentDomain}</span>
+              </div>
+              <button
+                className={`site-toggle-switch ${siteBlacklisted ? 'active' : ''}`}
+                onClick={toggleBlacklist}
+                aria-label={siteBlacklisted ? '恢复翻译' : '不翻译该网站'}
+              />
+            </div>
+          )}
         </main>
       </div>
     )
@@ -212,6 +279,19 @@ export default function Popup() {
             Review Now
           </button>
         </div>
+        {currentDomain && (
+          <div className="site-toggle-row">
+            <div className="site-toggle-label">
+              <span className="site-toggle-title">不翻译该网站</span>
+              <span className="site-toggle-domain">{currentDomain}</span>
+            </div>
+            <button
+              className={`site-toggle-switch ${siteBlacklisted ? 'active' : ''}`}
+              onClick={toggleBlacklist}
+              aria-label={siteBlacklisted ? '恢复翻译' : '不翻译该网站'}
+            />
+          </div>
+        )}
       </main>
     </div>
   )
