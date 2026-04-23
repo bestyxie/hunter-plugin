@@ -1,27 +1,35 @@
 // Extract sentence context around selected word
 
 export function extractSentenceContext(fullText: string, selectedText: string): string {
-  const selectedIndex = fullText.indexOf(selectedText)
-  if (selectedIndex === -1) return fullText
+  // Normalize whitespace: collapse newlines, tabs, and multiple spaces into single space
+  const normalized = fullText.replace(/\s+/g, ' ').trim()
 
-  const beforeSelection = fullText.substring(0, selectedIndex)
-  const afterSelection = fullText.substring(selectedIndex + selectedText.length)
+  const selectedIndex = normalized.indexOf(selectedText)
+  if (selectedIndex === -1) return selectedText
 
-  // Find sentence start
-  const sentenceStartRegex = /[.!?。！？]\s*([^.!?。！？]*)$/
+  const before = normalized.substring(0, selectedIndex)
+  const after = normalized.substring(selectedIndex + selectedText.length)
+
+  // Find sentence start: last sentence boundary before the selection
+  // Sentence boundary = sentence-ending punct [.!?。！？] + optional closing quotes/brackets + whitespace
   let sentenceStart = 0
-  const startMatch = beforeSelection.split(sentenceStartRegex).pop()
-  if (startMatch !== undefined) {
-    sentenceStart = selectedIndex - startMatch.length - 2
+  const startRegex = /[.!?。！？]["""'')\]]*(?:\s|$)/g
+  let match
+  while ((match = startRegex.exec(before)) !== null) {
+    sentenceStart = match.index + match[0].length
   }
 
-  // Find sentence end
-  const sentenceEndRegex = /\s*[.!?。！？]/
-  const endMatch = afterSelection.match(sentenceEndRegex)
-  let sentenceEnd = afterSelection.length
-  if (endMatch) {
-    sentenceEnd = endMatch.index ? endMatch.index + endMatch[0].length : 0
+  // Find sentence end: first sentence-ending punctuation after the selection
+  // Include any closing quotes/brackets after the punctuation (via lookahead to not consume trailing space)
+  let sentenceEnd = after.length
+  const endRegex = /[.!?。！？]["""'')\]]*(?=\s|$)/
+  const endMatch = after.match(endRegex)
+  if (endMatch && endMatch.index !== undefined) {
+    sentenceEnd = endMatch.index + endMatch[0].length
   }
 
-  return fullText.substring(sentenceStart, selectedIndex + selectedText.length + sentenceEnd).trim()
+  return normalized.substring(
+    sentenceStart,
+    selectedIndex + selectedText.length + sentenceEnd
+  ).trim()
 }
